@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # MongoDB
+  mongodb:
+    image: mongo:7.0
+    container_name: giakaa-mongodb
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: giakaa-cms
+    volumes:
+      - mongodb_data:/data/db
+
+  # PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    container_name: giakaa-postgres
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: giakaa
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: giakaa-backend
+    restart: unless-stopped
+    ports:
+      - '5000:5000'
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      MONGODB_URI: mongodb://admin:password@mongodb:27017/giakaa-cms?authSource=admin
+      POSTGRES_URL: postgresql://postgres:password@postgres:5432/giakaa
+      FRONTEND_URL: http://localhost:3000
+      JWT_SECRET: your-super-secret-jwt-key
+    depends_on:
+      - mongodb
+      - postgres
+    volumes:
+      - ./backend/src:/app/src
+
+volumes:
+  mongodb_data:
+  postgres_data:
